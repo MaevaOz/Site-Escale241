@@ -925,6 +925,72 @@
     #evenements { background: #12223d; }
     footer { background: #0c1830; }
     .events-media-title { color: #f4f1ea; }
+
+    /* GALERIE : défilement horizontal automatique */
+    .galerie-fenetre {
+      margin-top: var(--espace-8);
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    }
+    .galerie-fenetre .galerie-grid {
+      display: flex;
+      gap: var(--espace-3);
+      width: max-content;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+    .galerie-fenetre .galerie-item { width: clamp(240px, 30vw, 380px); flex: none; }
+    .galerie-grid.defile { animation: galerie-defile var(--duree-defile, 30s) linear infinite; }
+    .galerie-fenetre:hover .galerie-grid.defile,
+    .galerie-fenetre:focus-within .galerie-grid.defile,
+    .galerie-fenetre.en-pause .galerie-grid.defile { animation-play-state: paused; }
+    @keyframes galerie-defile { to { transform: translateX(calc(-50% - var(--espace-3) / 2)); } }
+    @media (prefers-reduced-motion: reduce) {
+      .galerie-fenetre { overflow-x: auto; scroll-snap-type: x mandatory; }
+      .galerie-fenetre .galerie-item { scroll-snap-align: start; }
+    }
+
+    /* CARTE : version compacte sur téléphone */
+    .menu-voir-plus { display: none; }
+    @media (max-width: 640px) {
+      .menu-grid { gap: 0; }
+      .menu-item {
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--trait);
+        border-radius: 0;
+        padding: var(--espace-3) 0;
+      }
+      .menu-item:hover { transform: none; background: none; }
+      .menu-item-img { width: 56px; height: 56px; border-radius: 8px; }
+      .menu-item-name { font-size: 15px; }
+      .menu-item-price { font-size: 16px; }
+      .menu-item-desc {
+        font-size: 13px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .menu-grid.repliee .menu-item.en-trop { display: none; }
+      .menu-voir-plus {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        margin-top: var(--espace-4);
+        border: 1px solid var(--trait-fort);
+        border-radius: var(--arrondi-bouton);
+        background: transparent;
+        color: var(--texte);
+        font-weight: 700;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .menu-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+      .menu-tab { white-space: nowrap; flex: none; }
+    }
   </style>
 </head>
 <body>
@@ -1310,10 +1376,12 @@
         <p class="section-tag">La galerie</p>
         <h2 class="section-title" data-s="galerie_title">L'ambiance en images</h2>
       </div>
-      <div class="galerie-grid container" id="galerieGrid">
+      <div class="galerie-fenetre" id="galerieFenetre">
+      <div class="galerie-grid" id="galerieGrid">
         <div class="galerie-item fade-up"><img src="galerie-1.jpg" alt="Ambiance à L'Escale 241" width="800" height="600" loading="lazy" decoding="async" onerror="this.closest('.galerie-item').remove()" /></div>
         <div class="galerie-item fade-up"><img src="image_26.png" alt="Folong aux crevettes et poisson fumé" width="800" height="600" loading="lazy" decoding="async" onerror="this.closest('.galerie-item').remove()" /></div>
         <div class="galerie-item fade-up"><img src="galerie-2.jpg" alt="Plat servi à L'Escale 241" width="800" height="600" loading="lazy" decoding="async" onerror="this.closest('.galerie-item').remove()" /></div>
+      </div>
       </div>
     </section>
 
@@ -1734,6 +1802,7 @@
           panels.appendChild(panel);
         });
         observeReveals(panels);
+        replierCarte();
       }
 
       function renderGallery(photos) {
@@ -1758,7 +1827,61 @@
           grid.appendChild(box);
         });
         observeReveals(grid);
+        galerieDefile();
       }
+
+      /* Galerie : duplique les photos pour une boucle continue */
+      function galerieDefile() {
+        var piste = $('#galerieGrid');
+        var fenetre = $('#galerieFenetre');
+        if (!piste || !fenetre) return;
+        qa('.galerie-item[aria-hidden="true"]', piste).forEach(function (n) { n.remove(); });
+        var items = qa('.galerie-item', piste);
+        items.forEach(function (n) { n.classList.remove('fade-up'); });
+        piste.classList.remove('defile');
+        if (items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        items.forEach(function (n) {
+          var c = n.cloneNode(true);
+          c.setAttribute('aria-hidden', 'true');
+          var im = c.querySelector('img'); if (im) im.alt = '';
+          piste.appendChild(c);
+        });
+        piste.style.setProperty('--duree-defile', (items.length * 6) + 's');
+        piste.classList.add('defile');
+        if (!fenetre.dataset.pret) {
+          fenetre.dataset.pret = '1';
+          fenetre.addEventListener('touchstart', function () { fenetre.classList.add('en-pause'); }, { passive: true });
+          fenetre.addEventListener('touchend', function () { fenetre.classList.remove('en-pause'); });
+        }
+      }
+
+      /* Carte : sur téléphone, 6 plats par catégorie puis « Voir plus » */
+      function replierCarte() {
+        qa('.menu-category .menu-grid').forEach(function (grille) {
+          var suivant = grille.nextElementSibling;
+          if (suivant && suivant.classList.contains('menu-voir-plus')) suivant.remove();
+          var plats = qa('.menu-item', grille);
+          var n = plats.length;
+          plats.forEach(function (it, i) { it.classList.toggle('en-trop', i >= 6); });
+          if (n <= 6) { grille.classList.remove('repliee'); return; }
+          grille.classList.add('repliee');
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'menu-voir-plus';
+          var texte = 'Voir les ' + (n - 6) + ' autres';
+          b.textContent = texte;
+          b.setAttribute('aria-expanded', 'false');
+          b.addEventListener('click', function () {
+            var ouvert = grille.classList.toggle('repliee') === false;
+            b.textContent = ouvert ? 'Réduire' : texte;
+            b.setAttribute('aria-expanded', String(ouvert));
+            if (!ouvert) grille.closest('.menu-category').scrollIntoView({ block: 'start' });
+          });
+          grille.insertAdjacentElement('afterend', b);
+        });
+      }
+      galerieDefile();
+      replierCarte();
 
       /* Chargement des données Supabase (lecture publique) */
       var CFG = window.ESCALE_CONFIG;
