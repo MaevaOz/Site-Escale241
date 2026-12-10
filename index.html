@@ -953,7 +953,7 @@
     }
 
     /* CARTE : version compacte sur téléphone */
-    .menu-voir-plus { display: none; }
+    .menu-pagination { display: none; }
     @media (max-width: 640px) {
       .menu-grid { gap: 0; }
       .menu-item {
@@ -975,11 +975,10 @@
         overflow: hidden;
       }
       .menu-grid.repliee .menu-item.en-trop { display: none; }
-      .menu-voir-plus {
-        display: block;
-        width: 100%;
+      .menu-pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-3); margin-top: var(--espace-4); }
+      .menu-page-btn {
         min-height: 44px;
-        margin-top: var(--espace-4);
+        padding: 0 var(--espace-4);
         border: 1px solid var(--trait-fort);
         border-radius: var(--arrondi-bouton);
         background: transparent;
@@ -988,6 +987,8 @@
         font-size: 15px;
         cursor: pointer;
       }
+      .menu-page-btn:disabled { opacity: 0.4; cursor: default; }
+      .menu-page-info { color: var(--texte-secondaire); font-size: 14px; }
       .menu-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
       .menu-tab { white-space: nowrap; flex: none; }
     }
@@ -1855,29 +1856,53 @@
         }
       }
 
-      /* Carte : sur téléphone, 6 plats par catégorie puis « Voir plus » */
+      /* Carte : sur téléphone, 5 éléments à la fois, avec pages Précédent / Suivant */
+      var PAR_PAGE = 5;
       function replierCarte() {
         qa('.menu-category .menu-grid').forEach(function (grille) {
           var suivant = grille.nextElementSibling;
-          if (suivant && suivant.classList.contains('menu-voir-plus')) suivant.remove();
+          if (suivant && suivant.classList.contains('menu-pagination')) suivant.remove();
           var plats = qa('.menu-item', grille);
-          var n = plats.length;
-          plats.forEach(function (it, i) { it.classList.toggle('en-trop', i >= 6); });
-          if (n <= 6) { grille.classList.remove('repliee'); return; }
+          var total = plats.length;
+          var pages = Math.ceil(total / PAR_PAGE);
+          if (pages <= 1) {
+            grille.classList.remove('repliee');
+            plats.forEach(function (it) { it.classList.remove('en-trop'); });
+            return;
+          }
           grille.classList.add('repliee');
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'menu-voir-plus';
-          var texte = 'Voir les ' + (n - 6) + ' autres';
-          b.textContent = texte;
-          b.setAttribute('aria-expanded', 'false');
-          b.addEventListener('click', function () {
-            var ouvert = grille.classList.toggle('repliee') === false;
-            b.textContent = ouvert ? 'Réduire' : texte;
-            b.setAttribute('aria-expanded', String(ouvert));
-            if (!ouvert) grille.closest('.menu-category').scrollIntoView({ block: 'start' });
-          });
-          grille.insertAdjacentElement('afterend', b);
+          var page = 0;
+
+          var barre = document.createElement('div');
+          barre.className = 'menu-pagination';
+          var prec = document.createElement('button');
+          prec.type = 'button';
+          prec.className = 'menu-page-btn';
+          prec.textContent = '‹ Précédent';
+          var info = document.createElement('span');
+          info.className = 'menu-page-info chasse-fixe';
+          info.setAttribute('aria-live', 'polite');
+          var suiv = document.createElement('button');
+          suiv.type = 'button';
+          suiv.className = 'menu-page-btn';
+          suiv.textContent = 'Suivant ›';
+          barre.appendChild(prec);
+          barre.appendChild(info);
+          barre.appendChild(suiv);
+
+          function maj(defiler) {
+            plats.forEach(function (it, i) {
+              it.classList.toggle('en-trop', i < page * PAR_PAGE || i >= (page + 1) * PAR_PAGE);
+            });
+            prec.disabled = page === 0;
+            suiv.disabled = page === pages - 1;
+            info.textContent = (page + 1) + ' / ' + pages;
+            if (defiler) grille.closest('.menu-category').scrollIntoView({ block: 'start', behavior: 'smooth' });
+          }
+          prec.addEventListener('click', function () { if (page > 0) { page--; maj(true); } });
+          suiv.addEventListener('click', function () { if (page < pages - 1) { page++; maj(true); } });
+          maj(false);
+          grille.insertAdjacentElement('afterend', barre);
         });
       }
       galerieDefile();
