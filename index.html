@@ -890,6 +890,41 @@
       .footer-grid { grid-template-columns: 1fr; }
       .footer-bottom { flex-direction: column; text-align: center; gap: 12px; }
     }
+
+    /* PALETTE « PORT DE NUIT » : blanc cassé pour lire, bleu marine pour la nuit, accent ambre */
+    :root {
+      --fond: #f7f5f0;
+      --fond-alt: #eceef2;
+      --surface: #ffffff;
+      --surface-elevated: #e3e7ee;
+      --ocre: #f2a33a;
+      --ocre-hover: #e08f22;
+      --ocre-texte: #9a5a08;
+      --ocre-claire: rgba(242, 163, 58, 0.16);
+      --encre: #0f1d33;
+      --trait: rgba(15, 29, 51, 0.12);
+      --trait-fort: rgba(15, 29, 51, 0.3);
+      --texte: #13223b;
+      --texte-secondaire: #56627a;
+    }
+    #hero, footer, #evenements, #navbar:not(.scrolled) {
+      --fond: #12223d;
+      --surface: #182b4a;
+      --surface-elevated: #1f3459;
+      --texte: #f4f1ea;
+      --texte-secondaire: #c3cbdb;
+      --trait: rgba(255, 255, 255, 0.12);
+      --trait-fort: rgba(255, 255, 255, 0.35);
+      --ocre-texte: #f6b45a;
+      --ocre-claire: rgba(242, 163, 58, 0.16);
+      color: var(--texte);
+    }
+    #navbar:has(.nav-burger.open) { --texte: #13223b; --texte-secondaire: #56627a; --ocre-texte: #9a5a08; --trait: rgba(15,29,51,0.12); }
+    #navbar.scrolled { background: rgba(247, 245, 240, 0.96); box-shadow: 0 4px 24px rgba(15, 29, 51, 0.10); }
+    #hero { background-color: #12223d; }
+    #evenements { background: #12223d; }
+    footer { background: #0c1830; }
+    .events-media-title { color: #f4f1ea; }
   </style>
 </head>
 <body>
