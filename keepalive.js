@@ -1,8 +1,8 @@
 /*
-  Appel quotidien (voir vercel.json) pour que Supabase ne mette pas le projet en pause.
+  Appel quotidien (voir vercel.json ; ce fichier doit rester dans le dossier api/) pour que Supabase ne mette pas le projet en pause.
   Variables à créer dans Vercel : SUPABASE_URL et SUPABASE_ANON_KEY (mêmes valeurs que config.js).
 */
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
   if (!url || !key) {
@@ -17,4 +17,4 @@ export default async function handler(req, res) {
   } catch (e) {
     res.status(502).json({ ok: false });
   }
-}
+};
